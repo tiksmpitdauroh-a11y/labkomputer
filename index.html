@@ -6,6 +6,8 @@
   <title>LMS & CBT Terpadu - Informatika SMPIT Dauroh</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <!-- SheetJS untuk Download Template Excel & Upload Massal (.xlsx / .xls / .csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     .tab-active { border-bottom: 3px solid #059669; color: #059669; font-weight: 700; }
     .kiosk-banner { background: linear-gradient(90deg, #064e3b, #047857); }
@@ -55,16 +57,16 @@
         <i class="fa-solid fa-shield-halved"></i>
       </div>
       <h2 class="text-2xl font-bold text-slate-800">Portal LMS & CBT</h2>
-      <p class="text-sm text-slate-500 mt-1">SMPIT Dauroh • Masuk dengan Akun Siswa / Guru</p>
+      <p class="text-sm text-slate-500 mt-1">SMPIT Dauroh • Login Murid gunakan <strong>NISN</strong></p>
     </div>
     <form onsubmit="handleLogin(event)" class="space-y-4">
       <div>
-        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Username / NIS</label>
-        <input id="loginUser" type="text" required placeholder="Masukkan username..." class="w-full px-3.5 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">NISN / Username</label>
+        <input id="loginUser" type="text" required placeholder="Masukkan NISN murid atau username..." class="w-full px-3.5 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
       </div>
       <div>
         <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
-        <input id="loginPass" type="password" required placeholder="••••••" class="w-full px-3.5 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+        <input id="loginPass" type="password" required placeholder="Masukkan NISN / Password..." class="w-full px-3.5 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
       </div>
       <button type="submit" id="btnLoginSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition shadow">
         <i class="fa-solid fa-right-to-bracket mr-2"></i> Masuk Sistem
@@ -90,6 +92,10 @@
       </button>
       <button onclick="switchTab('rekap')" id="tab-rekap" class="py-3.5 text-sm text-slate-600 whitespace-nowrap">
         <i class="fa-solid fa-award mr-1.5"></i> Rekap Nilai & Penilaian Praktik
+      </button>
+      <!-- Tab Khusus Admin: Data Murid -->
+      <button onclick="switchTab('murid')" id="tab-murid" class="hidden py-3.5 text-sm text-slate-600 whitespace-nowrap">
+        <i class="fa-solid fa-users-gear mr-1.5"></i> Data Murid
       </button>
     </div>
 
@@ -127,9 +133,8 @@
       <div id="ujianListContainer" class="grid md:grid-cols-2 gap-4"></div>
     </div>
 
-    <!-- TAB 3: MANAJEMEN UJIAN & BANK SOAL (KHUSUS GURU / ADMIN) -->
+    <!-- TAB 3: MANAJEMEN UJIAN & BANK SOAL (GURU / ADMIN) -->
     <div id="view-banksoal" class="hidden space-y-6">
-      <!-- Bagian A: Daftar Paket Ujian -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
         <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
           <div>
@@ -160,7 +165,6 @@
         </div>
       </div>
 
-      <!-- Bagian B: Bank Butir Soal -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
         <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
           <div class="flex items-center gap-3">
@@ -220,11 +224,110 @@
         </table>
       </div>
     </div>
+
+    <!-- TAB 5: DATA MURID (KHUSUS ADMIN) -->
+    <div id="view-murid" class="hidden space-y-6">
+      <div class="grid md:grid-cols-3 gap-6">
+        <!-- Form Input Manual Murid -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <div class="border-b pb-2">
+            <h3 class="text-base font-bold text-slate-800"><i class="fa-solid fa-user-plus text-emerald-600 mr-1.5"></i> Input Data Murid</h3>
+            <p class="text-xs text-slate-500">NISN otomatis aktif sebagai username & password login</p>
+          </div>
+          <form onsubmit="saveSingleMurid(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="font-semibold block mb-1">NISN (10 Digit)</label>
+              <input id="inputNisnMurid" type="text" required placeholder="Contoh: 0098765432" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+              <label class="font-semibold block mb-1">Nama Murid</label>
+              <input id="inputNamaMurid" type="text" required placeholder="Nama lengkap murid..." class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+              <label class="font-semibold block mb-1">Kelas</label>
+              <select id="inputKelasMurid" required class="w-full border rounded-lg p-2.5 bg-white">
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+              </select>
+            </div>
+            <button type="submit" id="btnSaveMurid" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg shadow-sm transition">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Data Murid
+            </button>
+          </form>
+        </div>
+
+        <!-- Import / Export Excel Massal -->
+        <div class="md:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-800"><i class="fa-solid fa-file-excel text-green-600 mr-1.5"></i> Import & Export Data Murid (Excel)</h3>
+                <p class="text-xs text-slate-500">Unduh template Excel, isi data murid secara massal, lalu unggah kembali</p>
+              </div>
+              <button onclick="downloadTemplateMurid()" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-download"></i> Download Template Excel
+              </button>
+            </div>
+
+            <div class="mt-4 bg-emerald-50/70 border border-emerald-200 rounded-lg p-4 text-xs space-y-2">
+              <p class="font-bold text-emerald-900">Ketentuan Kolom File Excel (.xlsx / .xls / .csv):</p>
+              <ul class="list-disc list-inside text-emerald-800 space-y-1">
+                <li>Header baris pertama wajib terdiri dari kolom: <strong>NISN</strong>, <strong>Nama Murid</strong>, dan <strong>Kelas</strong> (7, 8, atau 9).</li>
+                <li>Angka nol (<code>0</code>) di depan NISN tetap terjaga otomatis saat diunggah.</li>
+                <li>Jika NISN sudah terdaftar sebelumnya, sistem otomatis memperbarui Nama Murid dan Kelas-nya.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 border-t">
+            <input type="file" id="excelMuridInput" accept=".xlsx,.xls,.csv" class="text-xs border rounded-lg p-2 bg-slate-50 flex-1">
+            <button onclick="handleExcelMuridUpload()" id="btnUploadExcelMurid" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-sm">
+              <i class="fa-solid fa-upload mr-1"></i> Upload Excel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar Murid Terdaftar -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Daftar Murid Terdaftar (<span id="totalMuridBadge">0</span> Murid)</h3>
+            <p class="text-xs text-slate-500">Seluruh murid di bawah ini sudah aktif dan dapat login menggunakan NISN masing-masing</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="searchMuridInput" oninput="renderMuridTable()" type="text" placeholder="Cari NISN atau Nama Murid..." class="border rounded-lg px-3 py-2 text-xs w-56 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <select id="filterKelasMurid" onchange="renderMuridTable()" class="border rounded-lg px-3 py-2 text-xs font-semibold">
+              <option value="ALL">Semua Kelas</option>
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b text-slate-700">
+                <th class="p-3 w-12">No</th>
+                <th class="p-3">NISN (Username Login)</th>
+                <th class="p-3">Nama Murid</th>
+                <th class="p-3">Kelas</th>
+                <th class="p-3">Status Akun</th>
+                <th class="p-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="muridTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- RUANG UJIAN AKTIF (FULLSCREEN LOCKED EXAM WORKSPACE) -->
   <section id="examWorkspace" class="hidden fixed inset-0 bg-slate-900 z-50 flex flex-col">
-    <!-- Top Bar Ujian -->
     <div class="bg-slate-800 text-white px-5 py-3 flex flex-wrap justify-between items-center border-b border-slate-700 gap-3">
       <div>
         <div class="flex items-center gap-2">
@@ -234,7 +337,6 @@
         <h2 id="activeExamTitle" class="font-bold text-base mt-0.5">-</h2>
       </div>
 
-      <!-- PANEL PELUNCUR PROGRAM WHITELIST -->
       <div id="allowedAppsBar" class="flex flex-wrap items-center gap-2 bg-slate-700/80 px-3 py-1.5 rounded-lg border border-slate-600">
         <span class="text-xs text-slate-300 mr-1"><i class="fa-solid fa-rocket text-emerald-400"></i> Program Praktik:</span>
         <button id="btnAppWORD" onclick="launchAllowedApp('WORD')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded font-semibold flex items-center gap-1.5">
@@ -251,7 +353,6 @@
         </button>
       </div>
 
-      <!-- Timer & Pelanggaran -->
       <div class="flex items-center gap-4">
         <div class="text-right">
           <p class="text-[10px] text-slate-400">Keluar Fokus</p>
@@ -264,12 +365,10 @@
       </div>
     </div>
 
-    <!-- Area Pengerjaan Soal & Upload Praktik -->
     <div class="flex-1 overflow-y-auto bg-slate-100 p-6">
       <div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-6">
         <div id="soalRenderArea" class="md:col-span-2 space-y-4"></div>
 
-        <!-- Panel Upload File Tugas Praktik -->
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit sticky top-2 space-y-4">
           <h3 class="font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
             <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i> Pengumpulan Tugas Praktik
@@ -504,16 +603,15 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbydzi63il6ukb5B7iHrOqBAKN4QhGJwhhUt7MsKPIMQK4S-S5WNAVPut3NXq66j9FlhmQ/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzPD1BhQVLwoUxQM4YOLRwdOyjQV5HsUZVvSTvYHUa-b_Dl6ed3sdEuviSwlD6Ue9P8cA/exec";
 
-    let DB = { users: [], materi: [], ujian: [], soal: [], hasil: [], config: {} };
+    let DB = { users: [], murid: [], materi: [], ujian: [], soal: [], hasil: [], config: {} };
     let currentUser = null;
     let activeExam = null;
     let studentAnswers = {};
     let violationCount = 0;
     let timerInterval = null;
 
-    // Deteksi Safe Exam Browser
     const isSEB = navigator.userAgent.includes("SEB");
 
     window.onload = () => syncDatabase(false);
@@ -539,16 +637,35 @@
       e.preventDefault();
       const u = document.getElementById("loginUser").value.trim();
       const p = document.getElementById("loginPass").value.trim();
-      const found = DB.users.find(x => String(x.username) === u && String(x.password) === p);
 
-      if (!found) return alert("Username atau password tidak ditemukan!");
+      // Cek di tab Users terlebih dahulu
+      let found = DB.users.find(x => String(x.username).trim() === u && String(x.password).trim() === p);
+
+      // Fallback: cek langsung ke tab Murid jika NISN dipakai sebagai username & password
+      if (!found && Array.isArray(DB.murid)) {
+        const m = DB.murid.find(x => String(x.nisn).trim() === u && String(x.nisn).trim() === p);
+        if (m) {
+          found = {
+            id: m.id,
+            username: String(m.nisn).trim(),
+            password: String(m.nisn).trim(),
+            nama: m.nama_murid,
+            role: "siswa",
+            kelas: String(m.kelas).trim()
+          };
+        }
+      }
+
+      if (!found) return alert("NISN / Username atau Password salah!");
       currentUser = found;
 
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("mainApp").classList.remove("hidden");
       document.getElementById("userInfoBar").classList.remove("hidden");
       document.getElementById("dispUserName").innerText = currentUser.nama;
-      document.getElementById("dispUserRole").innerText = `${currentUser.role.toUpperCase()} • ${currentUser.kelas ? "Kelas " + currentUser.kelas : "SMPIT Dauroh"}`;
+      document.getElementById("dispUserRole").innerText = currentUser.role === "siswa"
+        ? `MURID • NISN: ${currentUser.username} • Kelas ${currentUser.kelas}`
+        : `${currentUser.role.toUpperCase()} • SMPIT Dauroh`;
 
       if (isSEB) {
         const badge = document.getElementById("kioskStatusBadge");
@@ -556,13 +673,18 @@
         badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 font-bold";
       }
 
-      // Tampilkan menu khusus Guru / Admin
-      if (currentUser.role === "admin" || currentUser.role === "guru") {
-        document.getElementById("btnAddMateri").classList.remove("hidden");
-        document.getElementById("tab-banksoal").classList.remove("hidden");
-      } else {
+      // Hak akses menu berdasarkan role
+      const role = String(currentUser.role).toLowerCase();
+      document.getElementById("btnAddMateri").classList.toggle("hidden", role === "siswa");
+      document.getElementById("tab-banksoal").classList.toggle("hidden", role === "siswa");
+      // Tab Data Murid HANYA tampil untuk role "admin"
+      document.getElementById("tab-murid").classList.toggle("hidden", role !== "admin");
+
+      if (role === "siswa") {
         document.getElementById("filterKelasMateri").value = String(currentUser.kelas);
         document.getElementById("filterKelasMateri").disabled = true;
+      } else {
+        document.getElementById("filterKelasMateri").disabled = false;
       }
 
       refreshAllViews();
@@ -575,13 +697,20 @@
       renderAdminUjian();
       renderAdminSoal();
       renderRekap();
+      if (String(currentUser.role).toLowerCase() === "admin") {
+        renderMuridTable();
+      }
     }
 
     function switchTab(tab) {
-      ["lms", "cbt", "banksoal", "rekap"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.add("hidden");
-        const btn = document.getElementById(`tab-${t}`);
-        if (btn) btn.classList.remove("tab-active");
+      if (tab === "murid" && String(currentUser.role).toLowerCase() !== "admin") {
+        return alert("Akses ditolak. Menu Data Murid hanya untuk Admin.");
+      }
+      ["lms", "cbt", "banksoal", "rekap", "murid"].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (viewEl) viewEl.classList.add("hidden");
+        if (btnEl) btnEl.classList.remove("tab-active");
       });
       document.getElementById(`view-${tab}`).classList.remove("hidden");
       document.getElementById(`tab-${tab}`).classList.add("tab-active");
@@ -598,6 +727,152 @@
 
       if (curSoal) selSoal.value = curSoal;
       if (curRekap) selRekap.value = curRekap;
+    }
+
+    // ==================== MANAJEMEN DATA MURID (KHUSUS ADMIN) ====================
+    function renderMuridTable() {
+      const tbody = document.getElementById("muridTableBody");
+      const keyword = (document.getElementById("searchMuridInput").value || "").toLowerCase().trim();
+      const filterKls = document.getElementById("filterKelasMurid").value;
+
+      let list = Array.isArray(DB.murid) ? DB.murid : [];
+      document.getElementById("totalMuridBadge").innerText = list.length;
+
+      if (filterKls !== "ALL") {
+        list = list.filter(m => String(m.kelas).trim() === filterKls);
+      }
+      if (keyword) {
+        list = list.filter(m =>
+          String(m.nisn).toLowerCase().includes(keyword) ||
+          String(m.nama_murid).toLowerCase().includes(keyword)
+        );
+      }
+
+      tbody.innerHTML = list.map((m, idx) => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-3 text-slate-500">${idx + 1}</td>
+          <td class="p-3 font-mono font-bold text-slate-800">${m.nisn}</td>
+          <td class="p-3 font-semibold text-slate-800">${m.nama_murid}</td>
+          <td class="p-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">Kelas ${m.kelas}</span></td>
+          <td class="p-3 text-[11px] text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Login NISN Aktif</td>
+          <td class="p-3 text-center">
+            <button onclick="deleteMurid('${m.nisn}', '${String(m.nama_murid).replace(/'/g, "\\'")}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded font-semibold">
+              <i class="fa-solid fa-trash mr-1"></i> Hapus
+            </button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-500">Belum ada data murid yang sesuai.</td></tr>`;
+    }
+
+    async function saveSingleMurid(e) {
+      e.preventDefault();
+      const nisn = document.getElementById("inputNisnMurid").value.trim();
+      const nama_murid = document.getElementById("inputNamaMurid").value.trim();
+      const kelas = document.getElementById("inputKelasMurid").value.trim();
+
+      if (!nisn || !nama_murid) return alert("NISN dan Nama Murid wajib diisi!");
+
+      const btn = document.getElementById("btnSaveMurid");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Menyimpan...`;
+
+      try {
+        const res = await postToGAS({
+          action: "upsert_murid_bulk",
+          items: [{ nisn, nama_murid, kelas }]
+        });
+        alert(res.message);
+        document.getElementById("inputNisnMurid").value = "";
+        document.getElementById("inputNamaMurid").value = "";
+        await syncDatabase(false);
+      } catch (err) {
+        alert("Gagal menyimpan data murid: " + err);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Data Murid`;
+      }
+    }
+
+    async function deleteMurid(nisn, nama) {
+      if (!confirm(`Hapus murid "${nama}" (NISN: ${nisn}) beserta akun login-nya?`)) return;
+      try {
+        const res = await postToGAS({ action: "delete_murid", nisn });
+        alert(res.message);
+        await syncDatabase(false);
+      } catch (err) {
+        alert("Gagal menghapus murid: " + err);
+      }
+    }
+
+    function downloadTemplateMurid() {
+      const sampleRows = [
+        { "NISN": "0091234567", "Nama Murid": "Ahmad Fauzan", "Kelas": "7" },
+        { "NISN": "0087654321", "Nama Murid": "Siti Aisyah", "Kelas": "8" }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      // Paksa format sel kolom NISN menjadi teks (@) agar angka 0 di depan tidak terpotong di Excel
+      ["A2", "A3"].forEach(cell => { if (ws[cell]) ws[cell].z = "@"; });
+      ws["!cols"] = [{ wch: 16 }, { wch: 30 }, { wch: 10 }];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Template_Murid");
+      XLSX.writeFile(wb, "Template_Data_Murid_SMPIT_Dauroh.xlsx");
+    }
+
+    function handleExcelMuridUpload() {
+      const fileInput = document.getElementById("excelMuridInput");
+      if (!fileInput.files.length) return alert("Pilih file Excel (.xlsx / .xls / .csv) terlebih dahulu!");
+
+      const file = fileInput.files[0];
+      const btn = document.getElementById("btnUploadExcelMurid");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memproses Excel...`;
+
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array", raw: false });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "", raw: false });
+
+          if (!rows.length) {
+            throw new Error("File Excel kosong atau tidak memiliki baris data.");
+          }
+
+          // Validasi & normalisasi header kolom (case-insensitive)
+          const parsedItems = [];
+          rows.forEach(row => {
+            const norm = {};
+            Object.keys(row).forEach(k => {
+              norm[k.toLowerCase().replace(/\s+/g, "_").trim()] = String(row[k]).trim();
+            });
+
+            const nisn = norm["nisn"] || "";
+            const nama = norm["nama_murid"] || norm["nama"] || "";
+            const kelas = (norm["kelas"] || "").replace(/[^789]/g, "");
+
+            if (nisn && nama && ["7", "8", "9"].includes(kelas)) {
+              parsedItems.push({ nisn, nama_murid: nama, kelas });
+            }
+          });
+
+          if (!parsedItems.length) {
+            throw new Error("Format kolom tidak valid. Pastikan header berisi kolom: NISN, Nama Murid, dan Kelas (7, 8, atau 9).");
+          }
+
+          const res = await postToGAS({ action: "upsert_murid_bulk", items: parsedItems });
+          alert(res.message);
+          fileInput.value = "";
+          await syncDatabase(false);
+        } catch (err) {
+          alert("Gagal memproses file Excel:\n" + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-upload mr-1"></i> Upload Excel`;
+        }
+      };
+      reader.readAsArrayBuffer(file);
     }
 
     // ==================== RENDER LMS MATERI ====================
@@ -711,7 +986,7 @@
       const fKelas = document.getElementById("filterKelasRekap").value;
 
       let list = currentUser.role === "siswa"
-        ? DB.hasil.filter(h => h.username_siswa === currentUser.username)
+        ? DB.hasil.filter(h => String(h.username_siswa).trim() === String(currentUser.username).trim())
         : DB.hasil;
 
       if (fUjian !== "ALL") list = list.filter(h => h.kode_ujian === fUjian);
@@ -722,7 +997,7 @@
           <td class="p-3 text-[11px] text-slate-500">${h.timestamp}</td>
           <td class="p-3">
             <p class="font-bold text-slate-800">${h.nama_siswa}</p>
-            <p class="text-[11px] text-slate-500">Kelas ${h.kelas} (${h.username_siswa})</p>
+            <p class="text-[11px] text-slate-500">Kelas ${h.kelas} • NISN: ${h.username_siswa}</p>
           </td>
           <td class="p-3 font-semibold">${h.kode_ujian}</td>
           <td class="p-3 text-center font-bold text-blue-600">${h.nilai_pg}</td>
@@ -737,7 +1012,7 @@
           <td class="p-3 font-bold ${h.status_pelanggaran === 'AMAN' ? 'text-emerald-600' : 'text-red-600'}">${h.status_pelanggaran}</td>
           <td class="p-3 no-print text-center">
             ${currentUser.role !== "siswa" ? `
-              <button onclick="openGradeModal('${h.id}', '${h.nama_siswa} (Kelas ${h.kelas})', '${h.link_file_tugas}', '${h.nilai_praktik}', '${h.catatan_guru || ''}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded font-bold">
+              <button onclick="openGradeModal('${h.id}', '${String(h.nama_siswa).replace(/'/g, "\\'")} (Kelas ${h.kelas})', '${h.link_file_tugas}', '${h.nilai_praktik}', '${String(h.catatan_guru || '').replace(/'/g, "\\'")}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded font-bold">
                 <i class="fa-solid fa-pen-to-square"></i> Nilai Praktik
               </button>
             ` : "-"}
@@ -874,10 +1149,9 @@
       violationCount = 0;
       document.getElementById("violationCounter").innerText = "0x";
       document.getElementById("activeExamTitle").innerText = ujian.judul;
-      document.getElementById("examStudentBadge").innerText = `${currentUser.nama} (${currentUser.kelas || 'Guru'})`;
+      document.getElementById("examStudentBadge").innerText = `${currentUser.nama} (${currentUser.kelas ? "Kelas " + currentUser.kelas : "Guru"})`;
       document.getElementById("examWorkspace").classList.remove("hidden");
 
-      // Atur tombol program yang diizinkan sesuai konfigurasi ujian
       const allowed = (ujian.aplikasi_izin || "").toUpperCase().split(",");
       ["WORD", "EXCEL", "CANVA", "PYTHON"].forEach(app => {
         const btn = document.getElementById(`btnApp${app}`);
