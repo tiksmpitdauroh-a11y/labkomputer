@@ -236,8 +236,9 @@
               <input id="inputNamaMurid" type="text" required placeholder="Nama lengkap murid..." class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
             </div>
             <div>
-              <label class="font-semibold block mb-1">Kelas (Input Manual)</label>
-              <input id="inputKelasMurid" type="text" required placeholder="Contoh: 7A, 8B, atau 9 Abu Bakar" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
+              <label class="font-semibold block mb-1">Kelas (Ketik Baru atau Pilih)</label>
+              <input id="inputKelasMurid" list="kelasDatalist" type="text" required placeholder="Contoh: 7A, 8B, atau 9 Abu Bakar" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
+              <datalist id="kelasDatalist"></datalist>
             </div>
             <button type="submit" id="btnSaveMurid" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg shadow-sm transition">
               <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Data Murid
@@ -262,7 +263,7 @@
               <p class="font-bold text-emerald-900">Ketentuan Kolom File Excel (.xlsx / .xls / .csv):</p>
               <ul class="list-disc list-inside text-emerald-800 space-y-1">
                 <li>Header baris pertama wajib terdiri dari kolom: <strong>NISN</strong>, <strong>Nama Murid</strong>, dan <strong>Kelas</strong> (contoh: <code>7A</code>, <code>8B</code>, <code>9C</code>).</li>
-                <li>Angka nol (<code>0</code>) di depan NISN tetap terjaga otomatis saat diunggah.</li>
+                <li>Setiap kelas yang berhasil diinput otomatis tersedia sebagai pilihan dropdown pada menu <strong>Materi</strong> dan <strong>Jadwal Ujian</strong>.</li>
                 <li>Jika NISN sudah terdaftar sebelumnya, sistem otomatis memperbarui Nama Murid dan Kelas-nya.</li>
               </ul>
             </div>
@@ -377,7 +378,7 @@
 
   <!-- ==================== MODALS GURU / ADMIN ==================== -->
 
-  <!-- Modal 1: Tambah Materi LMS -->
+  <!-- Modal 1: Tambah Materi LMS (Kelas Tinggal Pilih dari Data Murid) -->
   <div id="modalMateri" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl">
       <div class="flex justify-between items-center border-b pb-2">
@@ -386,8 +387,10 @@
       </div>
       <div class="grid grid-cols-2 gap-3 text-xs">
         <div>
-          <label class="font-semibold block mb-1">Kelas (Input Manual)</label>
-          <input id="mKelas" type="text" placeholder="Contoh: 7A atau 7" class="w-full border rounded p-2">
+          <label class="font-semibold block mb-1">Pilih Kelas</label>
+          <select id="mKelas" class="w-full border rounded p-2 bg-white font-semibold">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
         </div>
         <div>
           <label class="font-semibold block mb-1">Bab / Pertemuan</label>
@@ -417,7 +420,7 @@
     </div>
   </div>
 
-  <!-- Modal 2: Buat Jadwal Ujian -->
+  <!-- Modal 2: Buat Jadwal Ujian (Kelas Tinggal Pilih dari Data Murid) -->
   <div id="modalUjian" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl">
       <div class="flex justify-between items-center border-b pb-2">
@@ -430,8 +433,10 @@
           <input id="uKode" type="text" placeholder="UTS-INF-7A" class="w-full border rounded p-2 uppercase">
         </div>
         <div>
-          <label class="font-semibold block mb-1">Kelas Target (Input Manual)</label>
-          <input id="uKelas" type="text" placeholder="Contoh: 7A" class="w-full border rounded p-2">
+          <label class="font-semibold block mb-1">Pilih Kelas Target</label>
+          <select id="uKelas" class="w-full border rounded p-2 bg-white font-semibold">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
         </div>
         <div class="col-span-2">
           <label class="font-semibold block mb-1">Judul Ujian</label>
@@ -580,7 +585,7 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbzPD1BhQVLwoUxQM4YOLRwdOyjQV5HsUZVvSTvYHUa-b_Dl6ed3sdEuviSwlD6Ue9P8cA/exec";
+    const GAS_URL = "https://script.google.com/macros/s/MASUKKAN_URL_DEPLOYMENT_ANDA/exec";
 
     let DB = { users: [], murid: [], materi: [], ujian: [], soal: [], hasil: [], config: {} };
     let currentUser = null;
@@ -703,7 +708,7 @@
       if (curSoal) selSoal.value = curSoal;
       if (curRekap) selRekap.value = curRekap;
 
-      // Kumpulkan daftar kelas unik dari Murid, Materi, Ujian, dan Hasil_Ujian
+      // Kumpulkan daftar kelas unik yang sudah diinput di Data Murid (serta Materi/Ujian/Hasil)
       const kelasSet = new Set();
       (DB.murid || []).forEach(m => { if (m.kelas && m.kelas !== "-") kelasSet.add(String(m.kelas).trim()); });
       (DB.materi || []).forEach(m => { if (m.kelas && m.kelas !== "-") kelasSet.add(String(m.kelas).trim()); });
@@ -714,19 +719,43 @@
       }
 
       const sortedKelas = Array.from(kelasSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      const optionsHtml = `<option value="ALL">Semua Kelas</option>` +
+
+      // 1. Isi dropdown Filter Kelas
+      const filterOptionsHtml = `<option value="ALL">Semua Kelas</option>` +
         sortedKelas.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
 
       ["filterKelasMateri", "filterKelasRekap", "filterKelasMurid"].forEach(elId => {
         const el = document.getElementById(elId);
         if (el) {
           const prevVal = el.value;
-          el.innerHTML = optionsHtml;
+          el.innerHTML = filterOptionsHtml;
           if (prevVal && (prevVal === "ALL" || sortedKelas.includes(prevVal))) {
             el.value = prevVal;
           }
         }
       });
+
+      // 2. Isi dropdown Pilihan Kelas di Modal Tambah Materi (#mKelas) & Modal Jadwal Ujian (#uKelas)
+      const selectInputHtml = sortedKelas.length
+        ? `<option value="">-- Pilih Kelas --</option>` + sortedKelas.map(k => `<option value="${k}">Kelas ${k}</option>`).join("")
+        : `<option value="">Belum ada kelas (Input di Data Murid)</option>`;
+
+      ["mKelas", "uKelas"].forEach(elId => {
+        const el = document.getElementById(elId);
+        if (el) {
+          const prevVal = el.value;
+          el.innerHTML = selectInputHtml;
+          if (prevVal && sortedKelas.includes(prevVal)) {
+            el.value = prevVal;
+          }
+        }
+      });
+
+      // 3. Isi datalist saran pada form Input Data Murid (#kelasDatalist)
+      const datalistEl = document.getElementById("kelasDatalist");
+      if (datalistEl) {
+        datalistEl.innerHTML = sortedKelas.map(k => `<option value="${k}">`).join("");
+      }
     }
 
     // ==================== MANAJEMEN DATA MURID (KHUSUS ADMIN) ====================
@@ -861,7 +890,7 @@
             throw new Error("Format kolom tidak valid. Pastikan header berisi kolom: NISN, Nama Murid, dan Kelas.");
           }
 
-          // Kirim secara bertahap per 50 baris agar tidak terkena limit / timeout Apps Script
+          // Kirim bertahap per 50 baris (anti-CORS & anti-timeout)
           const chunkSize = 50;
           let totalProcessed = 0;
           for (let i = 0; i < parsedItems.length; i += chunkSize) {
@@ -1033,7 +1062,6 @@
       `).join("") || `<tr><td colspan="9" class="p-4 text-center text-slate-500">Belum ada data hasil ujian.</td></tr>`;
     }
 
-    // ==================== AKSI SIMPAN KE GOOGLE APPS SCRIPT ====================
     // ==================== AKSI SIMPAN KE GOOGLE APPS SCRIPT (ANTI-CORS) ====================
     async function postToGAS(payload) {
       const res = await fetch(GAS_URL, {
@@ -1061,7 +1089,8 @@
         link_materi: document.getElementById("mLink").value.trim(),
         file_template: document.getElementById("mTemplate").value.trim()
       };
-      if (!data.judul || !data.kelas) return alert("Kelas dan Judul materi wajib diisi!");
+      if (!data.kelas) return alert("Silakan pilih Kelas terlebih dahulu (jika kosong, tambahkan murid di menu Data Murid)!");
+      if (!data.judul) return alert("Judul materi wajib diisi!");
       const res = await postToGAS({ action: "save_materi", data });
       alert(res.message);
       closeModal("modalMateri");
@@ -1080,7 +1109,8 @@
         aplikasi_izin: apps,
         status: document.getElementById("uStatus").value
       };
-      if (!data.kode_ujian || !data.judul || !data.kelas) return alert("Kode, Judul, dan Kelas ujian wajib diisi!");
+      if (!data.kelas) return alert("Silakan pilih Kelas Target terlebih dahulu!");
+      if (!data.kode_ujian || !data.judul) return alert("Kode dan Judul ujian wajib diisi!");
       const res = await postToGAS({ action: "save_ujian", data });
       alert(res.message);
       closeModal("modalUjian");
