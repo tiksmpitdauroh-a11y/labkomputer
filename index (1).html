@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LMS & CBT Terpadu - Informatika SMPIT Dauroh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    .tab-active { border-bottom: 3px solid #059669; color: #059669; font-weight: 700; }
+    .kiosk-banner { background: linear-gradient(90deg, #064e3b, #047857); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+  <!-- TOP NAVBAR -->
+  <header class="kiosk-banner text-white shadow-md sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-white text-emerald-800 rounded-lg flex items-center justify-center font-bold text-xl shadow-sm">
+          <i class="fa-solid fa-laptop-code"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">LMS & CBT INFORMATIKA</h1>
+          <p class="text-xs text-emerald-200">SMPIT DAUROH • Pembelajaran & Ujian Praktik Terkunci</p>
+        </div>
+      </div>
+
+      <div id="userInfoBar" class="hidden flex items-center gap-3">
+        <span id="kioskStatusBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 font-semibold">
+          Mode Browser Reguler
+        </span>
+        <button onclick="syncDatabase(true)" title="Sinkronkan Data Terbaru" class="bg-emerald-700 hover:bg-emerald-600 px-2.5 py-1.5 rounded text-xs font-semibold">
+          <i class="fa-solid fa-rotate"></i> Sync
+        </button>
+        <div class="text-right text-sm border-l border-emerald-600 pl-3">
+          <p id="dispUserName" class="font-semibold leading-tight">-</p>
+          <p id="dispUserRole" class="text-xs text-emerald-200">-</p>
+        </div>
+        <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded text-xs font-semibold">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HALAMAN LOGIN -->
+  <section id="loginSection" class="max-w-md mx-auto mt-14 bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+    <div class="text-center mb-6">
+      <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-800">Portal LMS & CBT</h2>
+      <p class="text-sm text-slate-500 mt-1">SMPIT Dauroh • Masuk dengan Akun Siswa / Guru</p>
+    </div>
+    <form onsubmit="handleLogin(event)" class="space-y-4">
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Username / NIS</label>
+        <input id="loginUser" type="text" required placeholder="Masukkan username..." class="w-full px-3.5 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
+        <input id="loginPass" type="password" required placeholder="••••••" class="w-full px-3.5 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+      </div>
+      <button type="submit" id="btnLoginSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg transition shadow">
+        <i class="fa-solid fa-right-to-bracket mr-2"></i> Masuk Sistem
+      </button>
+      <div id="loadingInit" class="text-center text-xs text-slate-500 pt-1">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i> Menghubungkan ke database Google Sheets...
+      </div>
+    </form>
+  </section>
+
+  <!-- DASHBOARD UTAMA -->
+  <main id="mainApp" class="hidden max-w-7xl mx-auto px-4 py-6">
+    <!-- Navigasi Tab -->
+    <div class="bg-white rounded-lg shadow-sm px-4 flex gap-6 border-b mb-6 overflow-x-auto no-print">
+      <button onclick="switchTab('lms')" id="tab-lms" class="py-3.5 text-sm tab-active whitespace-nowrap">
+        <i class="fa-solid fa-book-open mr-1.5"></i> Materi & Modul (LMS)
+      </button>
+      <button onclick="switchTab('cbt')" id="tab-cbt" class="py-3.5 text-sm text-slate-600 whitespace-nowrap">
+        <i class="fa-solid fa-desktop mr-1.5"></i> Ruang Ujian (CBT)
+      </button>
+      <button onclick="switchTab('banksoal')" id="tab-banksoal" class="hidden py-3.5 text-sm text-slate-600 whitespace-nowrap">
+        <i class="fa-solid fa-list-check mr-1.5"></i> Manajemen Ujian & Soal
+      </button>
+      <button onclick="switchTab('rekap')" id="tab-rekap" class="py-3.5 text-sm text-slate-600 whitespace-nowrap">
+        <i class="fa-solid fa-award mr-1.5"></i> Rekap Nilai & Penilaian Praktik
+      </button>
+    </div>
+
+    <!-- TAB 1: LMS MATERI -->
+    <div id="view-lms" class="space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Modul Pembelajaran Informatika</h3>
+          <p class="text-xs text-slate-500">Akses materi ajar, video tutorial, dan file latihan praktik</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="filterKelasMateri" onchange="renderMateri()" class="bg-white border rounded-lg px-3 py-2 text-xs font-semibold">
+            <option value="ALL">Semua Kelas</option>
+            <option value="7">Kelas 7</option>
+            <option value="8">Kelas 8</option>
+            <option value="9">Kelas 9</option>
+          </select>
+          <button id="btnAddMateri" onclick="openModal('modalMateri')" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm">
+            <i class="fa-solid fa-plus mr-1"></i> Tambah Materi
+          </button>
+        </div>
+      </div>
+      <div id="materiContainer" class="grid md:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- TAB 2: DAFTAR UJIAN CBT -->
+    <div id="view-cbt" class="hidden space-y-4">
+      <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-lg text-sm text-amber-950 flex items-start gap-3">
+        <i class="fa-solid fa-lock text-amber-600 mt-1"></i>
+        <div>
+          <strong>Aturan Ujian Terkunci (Kiosk / Safe Exam Browser):</strong>
+          <p class="text-xs mt-0.5">Ujian dengan label <strong>WAJIB KIOSK / SEB</strong> hanya dapat dimulai melalui aplikasi <em>Safe Exam Browser</em>. Di dalam ruang ujian tersedia tombol khusus membuka <strong>MS Word, MS Excel, Canva, dan Python</strong> serta form upload hasil kerja.</p>
+        </div>
+      </div>
+      <div id="ujianListContainer" class="grid md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- TAB 3: MANAJEMEN UJIAN & BANK SOAL (KHUSUS GURU / ADMIN) -->
+    <div id="view-banksoal" class="hidden space-y-6">
+      <!-- Bagian A: Daftar Paket Ujian -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">1. Paket Jadwal Ujian & Pengaturan Kiosk</h3>
+            <p class="text-xs text-slate-500">Atur ujian PG, Praktik (Office/Canva/Python), dan status penguncian layar</p>
+          </div>
+          <button onclick="openModal('modalUjian')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold">
+            <i class="fa-solid fa-plus mr-1"></i> Buat Jadwal Ujian
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b text-slate-700">
+                <th class="p-2.5">Kode Ujian</th>
+                <th class="p-2.5">Judul Ujian</th>
+                <th class="p-2.5">Kelas</th>
+                <th class="p-2.5">Jenis</th>
+                <th class="p-2.5">Durasi</th>
+                <th class="p-2.5">Kunci SEB</th>
+                <th class="p-2.5">Program Izin</th>
+                <th class="p-2.5">Status</th>
+                <th class="p-2.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminUjianTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bagian B: Bank Butir Soal -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">2. Bank Butir Soal & Instruksi Praktik</h3>
+              <p class="text-xs text-slate-500">Pilih kode ujian untuk melihat atau menambah soal PG maupun tugas praktik</p>
+            </div>
+            <select id="selectUjianForSoal" onchange="renderAdminSoal()" class="border rounded-lg px-3 py-2 text-xs font-bold bg-slate-50"></select>
+          </div>
+          <button onclick="openModalSoal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold">
+            <i class="fa-solid fa-plus mr-1"></i> Tambah Butir Soal
+          </button>
+        </div>
+        <div id="adminSoalList" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: REKAP NILAI & PENILAIAN KARYA PRAKTIK -->
+    <div id="view-rekap" class="hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4 no-print">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Rekapitulasi Nilai & Karya Praktik Siswa</h3>
+          <p class="text-xs text-slate-500">Periksa file Word, Excel, Python, atau Canva siswa dan berikan skor praktik</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filterUjianRekap" onchange="renderRekap()" class="border rounded-lg px-3 py-2 text-xs font-semibold">
+            <option value="ALL">Semua Kode Ujian</option>
+          </select>
+          <select id="filterKelasRekap" onchange="renderRekap()" class="border rounded-lg px-3 py-2 text-xs font-semibold">
+            <option value="ALL">Semua Kelas</option>
+            <option value="7">Kelas 7</option>
+            <option value="8">Kelas 8</option>
+            <option value="9">Kelas 9</option>
+          </select>
+          <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-lg text-xs font-semibold">
+            <i class="fa-solid fa-print mr-1"></i> Cetak PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 border-b text-slate-700">
+              <th class="p-3">Waktu Kumpul</th>
+              <th class="p-3">Nama Siswa & Kelas</th>
+              <th class="p-3">Ujian</th>
+              <th class="p-3 text-center">Nilai PG</th>
+              <th class="p-3 text-center">Nilai Praktik</th>
+              <th class="p-3 text-center">Total</th>
+              <th class="p-3">Karya Praktik</th>
+              <th class="p-3">Log Layar</th>
+              <th class="p-3 no-print text-center">Penilaian Guru</th>
+            </tr>
+          </thead>
+          <tbody id="rekapTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- RUANG UJIAN AKTIF (FULLSCREEN LOCKED EXAM WORKSPACE) -->
+  <section id="examWorkspace" class="hidden fixed inset-0 bg-slate-900 z-50 flex flex-col">
+    <!-- Top Bar Ujian -->
+    <div class="bg-slate-800 text-white px-5 py-3 flex flex-wrap justify-between items-center border-b border-slate-700 gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] bg-red-600 px-2 py-0.5 rounded font-bold uppercase tracking-wider">Sesi Ujian Terkunci</span>
+          <span id="examStudentBadge" class="text-xs text-slate-300">-</span>
+        </div>
+        <h2 id="activeExamTitle" class="font-bold text-base mt-0.5">-</h2>
+      </div>
+
+      <!-- PANEL PELUNCUR PROGRAM WHITELIST -->
+      <div id="allowedAppsBar" class="flex flex-wrap items-center gap-2 bg-slate-700/80 px-3 py-1.5 rounded-lg border border-slate-600">
+        <span class="text-xs text-slate-300 mr-1"><i class="fa-solid fa-rocket text-emerald-400"></i> Program Praktik:</span>
+        <button id="btnAppWORD" onclick="launchAllowedApp('WORD')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-file-word"></i> MS Word
+        </button>
+        <button id="btnAppEXCEL" onclick="launchAllowedApp('EXCEL')" class="bg-green-600 hover:bg-green-500 text-white text-xs px-3 py-1.5 rounded font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-file-excel"></i> MS Excel
+        </button>
+        <button id="btnAppCANVA" onclick="launchAllowedApp('CANVA')" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs px-3 py-1.5 rounded font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-palette"></i> Canva
+        </button>
+        <button id="btnAppPYTHON" onclick="launchAllowedApp('PYTHON')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
+          <i class="fa-brands fa-python"></i> Python
+        </button>
+      </div>
+
+      <!-- Timer & Pelanggaran -->
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <p class="text-[10px] text-slate-400">Keluar Fokus</p>
+          <p id="violationCounter" class="text-sm font-bold text-amber-400">0x</p>
+        </div>
+        <div class="bg-slate-950 px-4 py-1.5 rounded-lg border border-emerald-500/40 text-center">
+          <p class="text-[10px] text-slate-400">SISA WAKTU</p>
+          <p id="examTimer" class="font-mono text-lg font-bold text-emerald-400">00:00</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Pengerjaan Soal & Upload Praktik -->
+    <div class="flex-1 overflow-y-auto bg-slate-100 p-6">
+      <div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-6">
+        <div id="soalRenderArea" class="md:col-span-2 space-y-4"></div>
+
+        <!-- Panel Upload File Tugas Praktik -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit sticky top-2 space-y-4">
+          <h3 class="font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i> Pengumpulan Tugas Praktik
+          </h3>
+          <div class="bg-blue-50 text-blue-900 p-3 rounded-lg text-xs space-y-1">
+            <p class="font-semibold">Petunjuk Simpan File:</p>
+            <p>Simpan hasil kerja Anda di folder <strong>D:\Ujian_Praktik_SMPIT_Dauroh</strong> dengan format nama: <code>Nama_Kelas_Tugas</code>.</p>
+          </div>
+          <div class="border-2 border-dashed border-slate-300 rounded-lg p-4 text-center bg-slate-50">
+            <input type="file" id="praktikFileInput" accept=".doc,.docx,.xls,.xlsx,.py,.pdf,.png,.jpg,.jpeg,.zip" class="text-xs w-full">
+            <p class="text-[11px] text-slate-400 mt-2">Mendukung: .docx, .xlsx, .py, .pdf, .png, .jpg, .zip</p>
+          </div>
+
+          <button onclick="submitExam()" id="btnSubmitExam" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg shadow transition">
+            <i class="fa-solid fa-paper-plane mr-1"></i> Selesai & Kirim Jawaban
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODALS GURU / ADMIN ==================== -->
+
+  <!-- Modal 1: Tambah Materi LMS -->
+  <div id="modalMateri" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Tambah Materi Pembelajaran Baru</h3>
+        <button onclick="closeModal('modalMateri')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Kelas</label>
+          <select id="mKelas" class="w-full border rounded p-2">
+            <option value="7">Kelas 7</option>
+            <option value="8">Kelas 8</option>
+            <option value="9">Kelas 9</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Bab / Pertemuan</label>
+          <input id="mBab" type="text" placeholder="Bab 1 - Algoritma" class="w-full border rounded p-2">
+        </div>
+        <div class="col-span-2">
+          <label class="font-semibold block mb-1">Judul Materi</label>
+          <input id="mJudul" type="text" placeholder="Pengenalan Python Dasar" class="w-full border rounded p-2">
+        </div>
+        <div class="col-span-2">
+          <label class="font-semibold block mb-1">Deskripsi Singkat</label>
+          <textarea id="mDeskripsi" rows="2" class="w-full border rounded p-2"></textarea>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Link Materi (PDF/YouTube/Drive)</label>
+          <input id="mLink" type="url" placeholder="https://..." class="w-full border rounded p-2">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Link File Template Praktik</label>
+          <input id="mTemplate" type="url" placeholder="https://..." class="w-full border rounded p-2">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modalMateri')" class="px-4 py-2 text-xs bg-slate-200 rounded-lg font-semibold">Batal</button>
+        <button onclick="saveMateri()" class="px-4 py-2 text-xs bg-emerald-600 text-white rounded-lg font-bold">Simpan Materi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Buat Jadwal Ujian -->
+  <div id="modalUjian" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Buat Paket Jadwal Ujian Baru</h3>
+        <button onclick="closeModal('modalUjian')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="font-semibold block mb-1">Kode Ujian (Unik)</label>
+          <input id="uKode" type="text" placeholder="UTS-INF-7A" class="w-full border rounded p-2 uppercase">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Kelas Target</label>
+          <select id="uKelas" class="w-full border rounded p-2">
+            <option value="7">Kelas 7</option>
+            <option value="8">Kelas 8</option>
+            <option value="9">Kelas 9</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="font-semibold block mb-1">Judul Ujian</label>
+          <input id="uJudul" type="text" placeholder="Ujian Praktik Desain Poster Canva & Python" class="w-full border rounded p-2">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Jenis Ujian</label>
+          <select id="uJenis" class="w-full border rounded p-2">
+            <option value="CAMPURAN">Campuran (PG + Praktik)</option>
+            <option value="PRAKTIK">Praktik Murni</option>
+            <option value="PG">Pilihan Ganda Murni</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Durasi (Menit)</label>
+          <input id="uDurasi" type="number" value="60" class="w-full border rounded p-2">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Wajib Kunci Kiosk / SEB?</label>
+          <select id="uKiosk" class="w-full border rounded p-2">
+            <option value="YA">YA (Wajib Safe Exam Browser)</option>
+            <option value="TIDAK">TIDAK (Bisa Browser Biasa)</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Status Ujian</label>
+          <select id="uStatus" class="w-full border rounded p-2">
+            <option value="AKTIF">AKTIF</option>
+            <option value="NONAKTIF">NONAKTIF / DRAFT</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="font-semibold block mb-1">Program Praktik yang Diizinkan</label>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <label class="flex items-center gap-1"><input type="checkbox" class="chk-app" value="WORD" checked> MS Word</label>
+            <label class="flex items-center gap-1"><input type="checkbox" class="chk-app" value="EXCEL" checked> MS Excel</label>
+            <label class="flex items-center gap-1"><input type="checkbox" class="chk-app" value="CANVA" checked> Canva</label>
+            <label class="flex items-center gap-1"><input type="checkbox" class="chk-app" value="PYTHON" checked> Python</label>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modalUjian')" class="px-4 py-2 text-xs bg-slate-200 rounded-lg font-semibold">Batal</button>
+        <button onclick="saveUjian()" class="px-4 py-2 text-xs bg-emerald-600 text-white rounded-lg font-bold">Simpan Jadwal Ujian</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Tambah Butir Soal -->
+  <div id="modalSoal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Tambah Soal / Instruksi Praktik</h3>
+        <button onclick="closeModal('modalSoal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="font-semibold block mb-1">Kode Ujian</label>
+            <input id="sKodeUjian" type="text" readonly class="w-full border rounded p-2 bg-slate-100 font-bold">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Tipe Soal</label>
+            <select id="sTipe" onchange="toggleOpsiPG()" class="w-full border rounded p-2">
+              <option value="PG">Pilihan Ganda (PG)</option>
+              <option value="PRAKTIK">Instruksi Praktik</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Skor Maksimal</label>
+            <input id="sSkor" type="number" value="10" class="w-full border rounded p-2">
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Pertanyaan / Instruksi Tugas Praktik</label>
+          <textarea id="sPertanyaan" rows="3" placeholder="Tuliskan soal atau langkah pengerjaan praktik..." class="w-full border rounded p-2"></textarea>
+        </div>
+        <div id="pgOptionsGroup" class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg border">
+          <div>
+            <label class="font-semibold block mb-1">Opsi A</label>
+            <input id="sOpsiA" type="text" class="w-full border rounded p-1.5 bg-white">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Opsi B</label>
+            <input id="sOpsiB" type="text" class="w-full border rounded p-1.5 bg-white">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Opsi C</label>
+            <input id="sOpsiC" type="text" class="w-full border rounded p-1.5 bg-white">
+          </div>
+          <div>
+            <label class="font-semibold block mb-1">Opsi D</label>
+            <input id="sOpsiD" type="text" class="w-full border rounded p-1.5 bg-white">
+          </div>
+          <div class="col-span-2">
+            <label class="font-semibold block mb-1">Kunci Jawaban Benar</label>
+            <select id="sKunci" class="w-full border rounded p-1.5 bg-white font-bold">
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modalSoal')" class="px-4 py-2 text-xs bg-slate-200 rounded-lg font-semibold">Batal</button>
+        <button onclick="saveSoal()" class="px-4 py-2 text-xs bg-blue-600 text-white rounded-lg font-bold">Simpan Butir Soal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Input Nilai Praktik oleh Guru -->
+  <div id="modalGrade" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-base">Penilaian Karya Praktik Siswa</h3>
+        <button onclick="closeModal('modalGrade')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input type="hidden" id="gradeResultId">
+        <div class="bg-slate-50 p-3 rounded-lg border">
+          <p class="text-slate-500">Nama Siswa:</p>
+          <p id="gradeStudentInfo" class="font-bold text-sm text-slate-800">-</p>
+          <div class="mt-2">
+            <a id="gradeFileLink" href="#" target="_blank" class="inline-block bg-emerald-600 text-white px-3 py-1.5 rounded font-semibold">
+              <i class="fa-solid fa-up-right-from-square mr-1"></i> Buka & Periksa File Karya Siswa
+            </a>
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Skor Nilai Praktik (0 - 100)</label>
+          <input id="gradeScoreInput" type="number" min="0" max="100" class="w-full border rounded p-2 text-sm font-bold">
+        </div>
+        <div>
+          <label class="font-semibold block mb-1">Catatan Evaluasi Guru</label>
+          <textarea id="gradeNoteInput" rows="2" placeholder="Contoh: Struktur kode Python sudah rapi dan bebas error." class="w-full border rounded p-2"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modalGrade')" class="px-4 py-2 text-xs bg-slate-200 rounded-lg font-semibold">Batal</button>
+        <button onclick="submitGradePraktik()" class="px-4 py-2 text-xs bg-emerald-600 text-white rounded-lg font-bold">Simpan Nilai</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const GAS_URL = "https://script.google.com/macros/s/MASUKKAN_URL_DEPLOYMENT_ANDA/exec";
+
+    let DB = { users: [], materi: [], ujian: [], soal: [], hasil: [], config: {} };
+    let currentUser = null;
+    let activeExam = null;
+    let studentAnswers = {};
+    let violationCount = 0;
+    let timerInterval = null;
+
+    // Deteksi Safe Exam Browser
+    const isSEB = navigator.userAgent.includes("SEB");
+
+    window.onload = () => syncDatabase(false);
+
+    async function syncDatabase(showAlert = false) {
+      try {
+        const res = await fetch(`${GAS_URL}?action=init`);
+        const json = await res.json();
+        if (json.status === "success") {
+          DB = json;
+          const loadEl = document.getElementById("loadingInit");
+          if (loadEl) loadEl.innerHTML = `<span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check"></i> Database Terhubung</span>`;
+          if (currentUser) refreshAllViews();
+          if (showAlert) alert("Data berhasil disinkronkan dengan Google Sheets!");
+        }
+      } catch (e) {
+        const loadEl = document.getElementById("loadingInit");
+        if (loadEl) loadEl.innerHTML = `<span class="text-red-600">Gagal memuat database. Periksa URL GAS_URL.</span>`;
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value.trim();
+      const found = DB.users.find(x => String(x.username) === u && String(x.password) === p);
+
+      if (!found) return alert("Username atau password tidak ditemukan!");
+      currentUser = found;
+
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("userInfoBar").classList.remove("hidden");
+      document.getElementById("dispUserName").innerText = currentUser.nama;
+      document.getElementById("dispUserRole").innerText = `${currentUser.role.toUpperCase()} • ${currentUser.kelas ? "Kelas " + currentUser.kelas : "SMPIT Dauroh"}`;
+
+      if (isSEB) {
+        const badge = document.getElementById("kioskStatusBadge");
+        badge.innerText = "TERKUNCI (Safe Exam Browser)";
+        badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 font-bold";
+      }
+
+      // Tampilkan menu khusus Guru / Admin
+      if (currentUser.role === "admin" || currentUser.role === "guru") {
+        document.getElementById("btnAddMateri").classList.remove("hidden");
+        document.getElementById("tab-banksoal").classList.remove("hidden");
+      } else {
+        document.getElementById("filterKelasMateri").value = String(currentUser.kelas);
+        document.getElementById("filterKelasMateri").disabled = true;
+      }
+
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      populateFilterDropdowns();
+      renderMateri();
+      renderUjianList();
+      renderAdminUjian();
+      renderAdminSoal();
+      renderRekap();
+    }
+
+    function switchTab(tab) {
+      ["lms", "cbt", "banksoal", "rekap"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add("hidden");
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) btn.classList.remove("tab-active");
+      });
+      document.getElementById(`view-${tab}`).classList.remove("hidden");
+      document.getElementById(`tab-${tab}`).classList.add("tab-active");
+    }
+
+    function populateFilterDropdowns() {
+      const selSoal = document.getElementById("selectUjianForSoal");
+      const selRekap = document.getElementById("filterUjianRekap");
+      const curSoal = selSoal.value;
+      const curRekap = selRekap.value;
+
+      selSoal.innerHTML = DB.ujian.map(u => `<option value="${u.kode_ujian}">${u.kode_ujian} - ${u.judul}</option>`).join("");
+      selRekap.innerHTML = `<option value="ALL">Semua Kode Ujian</option>` + DB.ujian.map(u => `<option value="${u.kode_ujian}">${u.kode_ujian}</option>`).join("");
+
+      if (curSoal) selSoal.value = curSoal;
+      if (curRekap) selRekap.value = curRekap;
+    }
+
+    // ==================== RENDER LMS MATERI ====================
+    function renderMateri() {
+      const box = document.getElementById("materiContainer");
+      const filterKls = document.getElementById("filterKelasMateri").value;
+      const list = DB.materi.filter(m => filterKls === "ALL" || String(m.kelas) === filterKls);
+
+      box.innerHTML = list.map(m => `
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">Kelas ${m.kelas} • ${m.bab}</span>
+              <span class="text-[11px] text-slate-400">${m.tanggal || ""}</span>
+            </div>
+            <h4 class="font-bold text-base mt-2.5 text-slate-800">${m.judul}</h4>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${m.deskripsi}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t flex gap-2">
+            ${m.link_materi ? `<a href="${m.link_materi}" target="_blank" class="flex-1 text-center bg-slate-800 hover:bg-slate-700 text-white text-xs py-2 rounded-lg font-semibold"><i class="fa-solid fa-book-reader mr-1"></i> Buka Materi</a>` : ""}
+            ${m.file_template ? `<a href="${m.file_template}" target="_blank" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 rounded-lg font-semibold"><i class="fa-solid fa-download mr-1"></i> File Latihan</a>` : ""}
+          </div>
+        </div>
+      `).join("") || `<p class="text-sm text-slate-500 col-span-3">Belum ada materi tersedia untuk filter ini.</p>`;
+    }
+
+    // ==================== RENDER DAFTAR UJIAN CBT ====================
+    function renderUjianList() {
+      const box = document.getElementById("ujianListContainer");
+      const list = currentUser.role === "siswa"
+        ? DB.ujian.filter(u => String(u.kelas) === String(currentUser.kelas) && u.status === "AKTIF")
+        : DB.ujian;
+
+      box.innerHTML = list.map(u => `
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded ${u.wajib_kiosk === 'YA' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}">
+                ${u.wajib_kiosk === 'YA' ? '<i class="fa-solid fa-lock mr-1"></i> WAJIB KIOSK / SEB' : 'MODE REGULER'}
+              </span>
+              <span class="text-xs font-semibold text-slate-500"><i class="fa-regular fa-clock mr-1"></i>${u.durasi_menit} Menit</span>
+              <span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold">${u.jenis}</span>
+            </div>
+            <h4 class="font-bold text-base mt-1.5 text-slate-800">${u.judul}</h4>
+            <p class="text-xs text-slate-500 mt-0.5">Kode: <strong>${u.kode_ujian}</strong> • Kelas ${u.kelas} • Izin Program: <span class="text-emerald-700 font-semibold">${u.aplikasi_izin || '-'}</span></p>
+          </div>
+          <button onclick="startExam('${u.kode_ujian}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap shadow">
+            Mulai Ujian
+          </button>
+        </div>
+      `).join("") || `<p class="text-sm text-slate-500">Tidak ada jadwal ujian aktif.</p>`;
+    }
+
+    // ==================== MANAJEMEN UJIAN & SOAL (GURU/ADMIN) ====================
+    function renderAdminUjian() {
+      const tbody = document.getElementById("adminUjianTable");
+      tbody.innerHTML = DB.ujian.map(u => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5 font-bold text-emerald-800">${u.kode_ujian}</td>
+          <td class="p-2.5 font-semibold">${u.judul}</td>
+          <td class="p-2.5">Kelas ${u.kelas}</td>
+          <td class="p-2.5">${u.jenis}</td>
+          <td class="p-2.5">${u.durasi_menit} mnt</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${u.wajib_kiosk === 'YA' ? 'bg-red-100 text-red-700' : 'bg-slate-100'}">${u.wajib_kiosk}</span></td>
+          <td class="p-2.5 text-[11px]">${u.aplikasi_izin || '-'}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${u.status === 'AKTIF' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${u.status}</span></td>
+          <td class="p-2.5 text-center">
+            <button onclick="toggleUjianStatus('${u.id}', '${u.status === 'AKTIF' ? 'NONAKTIF' : 'AKTIF'}')" class="bg-slate-800 text-white px-2.5 py-1 rounded text-[11px] hover:bg-slate-700">
+              ${u.status === 'AKTIF' ? 'Nonaktifkan' : 'Aktifkan'}
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAdminSoal() {
+      const kode = document.getElementById("selectUjianForSoal").value;
+      const list = DB.soal.filter(s => s.kode_ujian === kode);
+      const box = document.getElementById("adminSoalList");
+
+      box.innerHTML = list.map((s, idx) => `
+        <div class="p-4 border rounded-lg bg-slate-50 flex justify-between items-start gap-4">
+          <div class="space-y-1 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-bold bg-slate-800 text-white px-2 py-0.5 rounded">No. ${idx + 1}</span>
+              <span class="font-bold px-2 py-0.5 rounded ${s.tipe === 'PG' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${s.tipe}</span>
+              <span class="text-slate-500 font-semibold">Bobot Skor: ${s.skor_maks}</span>
+            </div>
+            <p class="font-semibold text-sm text-slate-800 whitespace-pre-line pt-1">${s.pertanyaan}</p>
+            ${s.tipe === 'PG' ? `
+              <div class="grid grid-cols-2 gap-x-6 gap-y-1 pt-1 text-slate-600">
+                <p><strong>A.</strong> ${s.opsi_a}</p>
+                <p><strong>B.</strong> ${s.opsi_b}</p>
+                <p><strong>C.</strong> ${s.opsi_c}</p>
+                <p><strong>D.</strong> ${s.opsi_d}</p>
+              </div>
+              <p class="text-emerald-700 font-bold pt-1">Kunci Jawaban: ${s.kunci}</p>
+            ` : ''}
+          </div>
+          <button onclick="deleteSoal('${s.id}')" class="text-red-600 hover:bg-red-100 p-2 rounded text-xs" title="Hapus Soal">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-500">Belum ada butir soal untuk kode ujian ini. Klik "Tambah Butir Soal".</p>`;
+    }
+
+    // ==================== RENDER REKAP & PENILAIAN PRAKTIK ====================
+    function renderRekap() {
+      const body = document.getElementById("rekapTableBody");
+      const fUjian = document.getElementById("filterUjianRekap").value;
+      const fKelas = document.getElementById("filterKelasRekap").value;
+
+      let list = currentUser.role === "siswa"
+        ? DB.hasil.filter(h => h.username_siswa === currentUser.username)
+        : DB.hasil;
+
+      if (fUjian !== "ALL") list = list.filter(h => h.kode_ujian === fUjian);
+      if (fKelas !== "ALL") list = list.filter(h => String(h.kelas) === fKelas);
+
+      body.innerHTML = list.map(h => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-3 text-[11px] text-slate-500">${h.timestamp}</td>
+          <td class="p-3">
+            <p class="font-bold text-slate-800">${h.nama_siswa}</p>
+            <p class="text-[11px] text-slate-500">Kelas ${h.kelas} (${h.username_siswa})</p>
+          </td>
+          <td class="p-3 font-semibold">${h.kode_ujian}</td>
+          <td class="p-3 text-center font-bold text-blue-600">${h.nilai_pg}</td>
+          <td class="p-3 text-center font-bold text-emerald-600">${h.nilai_praktik}</td>
+          <td class="p-3 text-center font-extrabold text-slate-900 bg-slate-50">${h.total_nilai}</td>
+          <td class="p-3">
+            ${h.link_file_tugas && h.link_file_tugas !== "-" 
+              ? `<a href="${h.link_file_tugas}" target="_blank" class="inline-flex items-center gap-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2.5 py-1 rounded font-semibold"><i class="fa-solid fa-file-arrow-down"></i> Buka Karya</a>` 
+              : `<span class="text-slate-400">Tidak ada file</span>`}
+            ${h.catatan_guru ? `<p class="text-[11px] text-slate-500 italic mt-1">"${h.catatan_guru}"</p>` : ""}
+          </td>
+          <td class="p-3 font-bold ${h.status_pelanggaran === 'AMAN' ? 'text-emerald-600' : 'text-red-600'}">${h.status_pelanggaran}</td>
+          <td class="p-3 no-print text-center">
+            ${currentUser.role !== "siswa" ? `
+              <button onclick="openGradeModal('${h.id}', '${h.nama_siswa} (Kelas ${h.kelas})', '${h.link_file_tugas}', '${h.nilai_praktik}', '${h.catatan_guru || ''}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded font-bold">
+                <i class="fa-solid fa-pen-to-square"></i> Nilai Praktik
+              </button>
+            ` : "-"}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" class="p-4 text-center text-slate-500">Belum ada data hasil ujian.</td></tr>`;
+    }
+
+    // ==================== AKSI SIMPAN KE GOOGLE APPS SCRIPT ====================
+    async function postToGAS(payload) {
+      const res = await fetch(GAS_URL, { method: "POST", body: JSON.stringify(payload) });
+      return await res.json();
+    }
+
+    async function saveMateri() {
+      const data = {
+        kelas: document.getElementById("mKelas").value,
+        bab: document.getElementById("mBab").value,
+        judul: document.getElementById("mJudul").value,
+        deskripsi: document.getElementById("mDeskripsi").value,
+        link_materi: document.getElementById("mLink").value,
+        file_template: document.getElementById("mTemplate").value
+      };
+      if (!data.judul) return alert("Judul materi wajib diisi!");
+      const res = await postToGAS({ action: "save_materi", data });
+      alert(res.message);
+      closeModal("modalMateri");
+      syncDatabase(false);
+    }
+
+    async function saveUjian() {
+      const apps = Array.from(document.querySelectorAll(".chk-app:checked")).map(c => c.value).join(",");
+      const data = {
+        kode_ujian: document.getElementById("uKode").value.trim().toUpperCase(),
+        judul: document.getElementById("uJudul").value.trim(),
+        kelas: document.getElementById("uKelas").value,
+        jenis: document.getElementById("uJenis").value,
+        durasi_menit: document.getElementById("uDurasi").value,
+        wajib_kiosk: document.getElementById("uKiosk").value,
+        aplikasi_izin: apps,
+        status: document.getElementById("uStatus").value
+      };
+      if (!data.kode_ujian || !data.judul) return alert("Kode dan Judul ujian wajib diisi!");
+      const res = await postToGAS({ action: "save_ujian", data });
+      alert(res.message);
+      closeModal("modalUjian");
+      syncDatabase(false);
+    }
+
+    async function toggleUjianStatus(id, newStatus) {
+      const res = await postToGAS({ action: "toggle_ujian", id, status: newStatus });
+      alert(res.message);
+      syncDatabase(false);
+    }
+
+    function openModalSoal() {
+      const kode = document.getElementById("selectUjianForSoal").value;
+      if (!kode) return alert("Buat jadwal ujian terlebih dahulu!");
+      document.getElementById("sKodeUjian").value = kode;
+      openModal("modalSoal");
+    }
+
+    function toggleOpsiPG() {
+      const tipe = document.getElementById("sTipe").value;
+      document.getElementById("pgOptionsGroup").classList.toggle("hidden", tipe !== "PG");
+    }
+
+    async function saveSoal() {
+      const data = {
+        kode_ujian: document.getElementById("sKodeUjian").value,
+        tipe: document.getElementById("sTipe").value,
+        pertanyaan: document.getElementById("sPertanyaan").value,
+        opsi_a: document.getElementById("sOpsiA").value,
+        opsi_b: document.getElementById("sOpsiB").value,
+        opsi_c: document.getElementById("sOpsiC").value,
+        opsi_d: document.getElementById("sOpsiD").value,
+        kunci: document.getElementById("sKunci").value,
+        skor_maks: document.getElementById("sSkor").value
+      };
+      if (!data.pertanyaan) return alert("Isi pertanyaan terlebih dahulu!");
+      const res = await postToGAS({ action: "save_soal", data });
+      alert(res.message);
+      closeModal("modalSoal");
+      syncDatabase(false);
+    }
+
+    async function deleteSoal(id) {
+      if (!confirm("Hapus butir soal ini?")) return;
+      const res = await postToGAS({ action: "delete_soal", id });
+      alert(res.message);
+      syncDatabase(false);
+    }
+
+    function openGradeModal(id, info, fileUrl, curScore, curNote) {
+      document.getElementById("gradeResultId").value = id;
+      document.getElementById("gradeStudentInfo").innerText = info;
+      document.getElementById("gradeScoreInput").value = curScore || 0;
+      document.getElementById("gradeNoteInput").value = curNote || "";
+      const linkBtn = document.getElementById("gradeFileLink");
+      if (fileUrl && fileUrl !== "-") {
+        linkBtn.href = fileUrl;
+        linkBtn.classList.remove("hidden");
+      } else {
+        linkBtn.classList.add("hidden");
+      }
+      openModal("modalGrade");
+    }
+
+    async function submitGradePraktik() {
+      const payload = {
+        action: "grade_praktik",
+        id: document.getElementById("gradeResultId").value,
+        nilai_praktik: document.getElementById("gradeScoreInput").value,
+        catatan_guru: document.getElementById("gradeNoteInput").value
+      };
+      const res = await postToGAS(payload);
+      alert(res.message);
+      closeModal("modalGrade");
+      syncDatabase(false);
+    }
+
+    // ==================== RUANG UJIAN CBT & PELUNCUR PROGRAM ====================
+    function startExam(kode) {
+      const ujian = DB.ujian.find(u => u.kode_ujian === kode);
+      if (!ujian) return;
+
+      if (ujian.wajib_kiosk === "YA" && !isSEB && currentUser.role === "siswa") {
+        alert("AKSES DITOLAK!\nUjian ini terkunci. Silakan buka aplikasi ini menggunakan file konfigurasi Safe Exam Browser (SEB) di komputer lab.");
+        return;
+      }
+
+      activeExam = ujian;
+      studentAnswers = {};
+      violationCount = 0;
+      document.getElementById("violationCounter").innerText = "0x";
+      document.getElementById("activeExamTitle").innerText = ujian.judul;
+      document.getElementById("examStudentBadge").innerText = `${currentUser.nama} (${currentUser.kelas || 'Guru'})`;
+      document.getElementById("examWorkspace").classList.remove("hidden");
+
+      // Atur tombol program yang diizinkan sesuai konfigurasi ujian
+      const allowed = (ujian.aplikasi_izin || "").toUpperCase().split(",");
+      ["WORD", "EXCEL", "CANVA", "PYTHON"].forEach(app => {
+        const btn = document.getElementById(`btnApp${app}`);
+        if (btn) btn.classList.toggle("hidden", !allowed.includes(app));
+      });
+
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      const daftarSoal = DB.soal.filter(s => s.kode_ujian === kode);
+      document.getElementById("soalRenderArea").innerHTML = daftarSoal.map((s, idx) => `
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex justify-between text-xs text-slate-400 mb-2">
+            <span class="font-bold text-slate-600">Soal #${idx + 1} (${s.tipe})</span>
+            <span>Bobot: ${s.skor_maks}</span>
+          </div>
+          <p class="text-sm font-medium text-slate-800 whitespace-pre-line mb-3">${s.pertanyaan}</p>
+          ${s.tipe === "PG" ? `
+            <div class="space-y-2 text-sm">
+              ${["A", "B", "C", "D"].map(opt => `
+                <label class="flex items-center gap-2.5 p-2.5 border rounded-lg hover:bg-emerald-50 cursor-pointer">
+                  <input type="radio" name="soal_${s.id}" value="${opt}" onchange="studentAnswers['${s.id}']='${opt}'">
+                  <span><strong>${opt}.</strong> ${s["opsi_" + opt.toLowerCase()]}</span>
+                </label>
+              `).join("")}
+            </div>
+          ` : `
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs p-3 rounded-lg">
+              <i class="fa-solid fa-laptop-code mr-1"></i> Kerjakan tugas praktik di atas dengan membuka program di bar atas, lalu unggah file hasilnya di panel kanan.
+            </div>
+          `}
+        </div>
+      `).join("");
+
+      startTimer(Number(ujian.durasi_menit) || 60);
+    }
+
+    function launchAllowedApp(app) {
+      if (app === "WORD") {
+        window.location.href = "ms-word:ofe|u|";
+      } else if (app === "EXCEL") {
+        window.location.href = "ms-excel:ofe|u|";
+      } else if (app === "CANVA") {
+        window.open("https://www.canva.com", "CanvaWorkspace", "width=1150,height=760");
+      } else if (app === "PYTHON") {
+        alert("Klik ikon EduPython / Python IDLE pada Taskbar bawah Safe Exam Browser untuk membuka editor kode Python.");
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && activeExam && !isSEB && currentUser.role === "siswa") {
+        violationCount++;
+        document.getElementById("violationCounter").innerText = `${violationCount}x`;
+        if (violationCount >= 3) {
+          alert("PERINGATAN: Anda keluar dari layar ujian 3 kali. Jawaban otomatis dikirim!");
+          submitExam();
+        }
+      }
+    });
+
+    function startTimer(minutes) {
+      let seconds = minutes * 60;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        seconds--;
+        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const s = String(seconds % 60).padStart(2, "0");
+        document.getElementById("examTimer").innerText = `${m}:${s}`;
+        if (seconds <= 0) {
+          clearInterval(timerInterval);
+          submitExam();
+        }
+      }, 1000);
+    }
+
+    async function submitExam() {
+      const btn = document.getElementById("btnSubmitExam");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim Jawaban & File...`;
+
+      const daftarSoal = DB.soal.filter(s => s.kode_ujian === activeExam.kode_ujian);
+      let skorPg = 0;
+      daftarSoal.forEach(s => {
+        if (s.tipe === "PG" && studentAnswers[s.id] === s.kunci) {
+          skorPg += Number(s.skor_maks) || 0;
+        }
+      });
+
+      const fileInput = document.getElementById("praktikFileInput");
+      let fileBase64 = "", fileName = "", fileMime = "";
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        fileName = file.name;
+        fileMime = file.type;
+        fileBase64 = await toBase64(file);
+      }
+
+      const payload = {
+        action: "submit_ujian",
+        data: {
+          kode_ujian: activeExam.kode_ujian,
+          username_siswa: currentUser.username,
+          nama_siswa: currentUser.nama,
+          kelas: currentUser.kelas || "UMUM",
+          nilai_pg: skorPg,
+          fileBase64,
+          fileName,
+          fileMime,
+          status_pelanggaran: violationCount > 0 ? `KELUAR LAYAR (${violationCount}x)` : "AMAN"
+        }
+      };
+
+      try {
+        const result = await postToGAS(payload);
+        alert(result.message);
+        clearInterval(timerInterval);
+        activeExam = null;
+        document.getElementById("examWorkspace").classList.add("hidden");
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-1"></i> Selesai & Kirim Jawaban`;
+        syncDatabase(false);
+      } catch (err) {
+        alert("Gagal mengirim ujian: " + err);
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-1"></i> Selesai & Kirim Jawaban`;
+      }
+    }
+
+    function toBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = error => reject(error);
+      });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function logout() { location.reload(); }
+  </script>
+</body>
+</html>
