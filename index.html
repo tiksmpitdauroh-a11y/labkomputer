@@ -827,7 +827,7 @@
       const file = fileInput.files[0];
       const btn = document.getElementById("btnUploadExcelMurid");
       btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memproses Excel...`;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Membaca File...`;
 
       const reader = new FileReader();
       reader.onload = async (evt) => {
@@ -861,8 +861,20 @@
             throw new Error("Format kolom tidak valid. Pastikan header berisi kolom: NISN, Nama Murid, dan Kelas.");
           }
 
-          const res = await postToGAS({ action: "upsert_murid_bulk", items: parsedItems });
-          alert(res.message);
+          // Kirim secara bertahap per 50 baris agar tidak terkena limit / timeout Apps Script
+          const chunkSize = 50;
+          let totalProcessed = 0;
+          for (let i = 0; i < parsedItems.length; i += chunkSize) {
+            const chunk = parsedItems.slice(i, i + chunkSize);
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengunggah ${Math.min(i + chunkSize, parsedItems.length)}/${parsedItems.length}...`;
+            const res = await postToGAS({ action: "upsert_murid_bulk", items: chunk });
+            if (res.status !== "success") {
+              throw new Error(res.message || "Gagal menyimpan sebagian data murid.");
+            }
+            totalProcessed += chunk.length;
+          }
+
+          alert(`Berhasil memproses ${totalProcessed} data murid dan mengaktifkan akun login NISN!`);
           fileInput.value = "";
           await syncDatabase(false);
         } catch (err) {
@@ -1022,9 +1034,22 @@
     }
 
     // ==================== AKSI SIMPAN KE GOOGLE APPS SCRIPT ====================
+    // ==================== AKSI SIMPAN KE GOOGLE APPS SCRIPT (ANTI-CORS) ====================
     async function postToGAS(payload) {
-      const res = await fetch(GAS_URL, { method: "POST", body: JSON.stringify(payload) });
-      return await res.json();
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        redirect: "follow",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error("Respons server tidak valid. Pastikan Web App Apps Script sudah di-deploy dengan akses 'Anyone'.");
+      }
     }
 
     async function saveMateri() {
