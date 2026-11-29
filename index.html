@@ -6,7 +6,6 @@
   <title>LMS & CBT Terpadu - Informatika SMPIT Dauroh</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <!-- SheetJS untuk Download Template Excel & Upload Massal (.xlsx / .xls / .csv) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     .tab-active { border-bottom: 3px solid #059669; color: #059669; font-weight: 700; }
@@ -93,7 +92,6 @@
       <button onclick="switchTab('rekap')" id="tab-rekap" class="py-3.5 text-sm text-slate-600 whitespace-nowrap">
         <i class="fa-solid fa-award mr-1.5"></i> Rekap Nilai & Penilaian Praktik
       </button>
-      <!-- Tab Khusus Admin: Data Murid -->
       <button onclick="switchTab('murid')" id="tab-murid" class="hidden py-3.5 text-sm text-slate-600 whitespace-nowrap">
         <i class="fa-solid fa-users-gear mr-1.5"></i> Data Murid
       </button>
@@ -109,9 +107,6 @@
         <div class="flex items-center gap-2">
           <select id="filterKelasMateri" onchange="renderMateri()" class="bg-white border rounded-lg px-3 py-2 text-xs font-semibold">
             <option value="ALL">Semua Kelas</option>
-            <option value="7">Kelas 7</option>
-            <option value="8">Kelas 8</option>
-            <option value="9">Kelas 9</option>
           </select>
           <button id="btnAddMateri" onclick="openModal('modalMateri')" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm">
             <i class="fa-solid fa-plus mr-1"></i> Tambah Materi
@@ -195,9 +190,6 @@
           </select>
           <select id="filterKelasRekap" onchange="renderRekap()" class="border rounded-lg px-3 py-2 text-xs font-semibold">
             <option value="ALL">Semua Kelas</option>
-            <option value="7">Kelas 7</option>
-            <option value="8">Kelas 8</option>
-            <option value="9">Kelas 9</option>
           </select>
           <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-lg text-xs font-semibold">
             <i class="fa-solid fa-print mr-1"></i> Cetak PDF
@@ -244,12 +236,8 @@
               <input id="inputNamaMurid" type="text" required placeholder="Nama lengkap murid..." class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
             </div>
             <div>
-              <label class="font-semibold block mb-1">Kelas</label>
-              <select id="inputKelasMurid" required class="w-full border rounded-lg p-2.5 bg-white">
-                <option value="7">Kelas 7</option>
-                <option value="8">Kelas 8</option>
-                <option value="9">Kelas 9</option>
-              </select>
+              <label class="font-semibold block mb-1">Kelas (Input Manual)</label>
+              <input id="inputKelasMurid" type="text" required placeholder="Contoh: 7A, 8B, atau 9 Abu Bakar" class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none">
             </div>
             <button type="submit" id="btnSaveMurid" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg shadow-sm transition">
               <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Data Murid
@@ -273,7 +261,7 @@
             <div class="mt-4 bg-emerald-50/70 border border-emerald-200 rounded-lg p-4 text-xs space-y-2">
               <p class="font-bold text-emerald-900">Ketentuan Kolom File Excel (.xlsx / .xls / .csv):</p>
               <ul class="list-disc list-inside text-emerald-800 space-y-1">
-                <li>Header baris pertama wajib terdiri dari kolom: <strong>NISN</strong>, <strong>Nama Murid</strong>, dan <strong>Kelas</strong> (7, 8, atau 9).</li>
+                <li>Header baris pertama wajib terdiri dari kolom: <strong>NISN</strong>, <strong>Nama Murid</strong>, dan <strong>Kelas</strong> (contoh: <code>7A</code>, <code>8B</code>, <code>9C</code>).</li>
                 <li>Angka nol (<code>0</code>) di depan NISN tetap terjaga otomatis saat diunggah.</li>
                 <li>Jika NISN sudah terdaftar sebelumnya, sistem otomatis memperbarui Nama Murid dan Kelas-nya.</li>
               </ul>
@@ -300,9 +288,6 @@
             <input id="searchMuridInput" oninput="renderMuridTable()" type="text" placeholder="Cari NISN atau Nama Murid..." class="border rounded-lg px-3 py-2 text-xs w-56 focus:ring-2 focus:ring-emerald-500 outline-none">
             <select id="filterKelasMurid" onchange="renderMuridTable()" class="border rounded-lg px-3 py-2 text-xs font-semibold">
               <option value="ALL">Semua Kelas</option>
-              <option value="7">Kelas 7</option>
-              <option value="8">Kelas 8</option>
-              <option value="9">Kelas 9</option>
             </select>
           </div>
         </div>
@@ -401,12 +386,8 @@
       </div>
       <div class="grid grid-cols-2 gap-3 text-xs">
         <div>
-          <label class="font-semibold block mb-1">Kelas</label>
-          <select id="mKelas" class="w-full border rounded p-2">
-            <option value="7">Kelas 7</option>
-            <option value="8">Kelas 8</option>
-            <option value="9">Kelas 9</option>
-          </select>
+          <label class="font-semibold block mb-1">Kelas (Input Manual)</label>
+          <input id="mKelas" type="text" placeholder="Contoh: 7A atau 7" class="w-full border rounded p-2">
         </div>
         <div>
           <label class="font-semibold block mb-1">Bab / Pertemuan</label>
@@ -449,12 +430,8 @@
           <input id="uKode" type="text" placeholder="UTS-INF-7A" class="w-full border rounded p-2 uppercase">
         </div>
         <div>
-          <label class="font-semibold block mb-1">Kelas Target</label>
-          <select id="uKelas" class="w-full border rounded p-2">
-            <option value="7">Kelas 7</option>
-            <option value="8">Kelas 8</option>
-            <option value="9">Kelas 9</option>
-          </select>
+          <label class="font-semibold block mb-1">Kelas Target (Input Manual)</label>
+          <input id="uKelas" type="text" placeholder="Contoh: 7A" class="w-full border rounded p-2">
         </div>
         <div class="col-span-2">
           <label class="font-semibold block mb-1">Judul Ujian</label>
@@ -638,10 +615,8 @@
       const u = document.getElementById("loginUser").value.trim();
       const p = document.getElementById("loginPass").value.trim();
 
-      // Cek di tab Users terlebih dahulu
       let found = DB.users.find(x => String(x.username).trim() === u && String(x.password).trim() === p);
 
-      // Fallback: cek langsung ke tab Murid jika NISN dipakai sebagai username & password
       if (!found && Array.isArray(DB.murid)) {
         const m = DB.murid.find(x => String(x.nisn).trim() === u && String(x.nisn).trim() === p);
         if (m) {
@@ -673,21 +648,21 @@
         badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 font-bold";
       }
 
-      // Hak akses menu berdasarkan role
       const role = String(currentUser.role).toLowerCase();
       document.getElementById("btnAddMateri").classList.toggle("hidden", role === "siswa");
       document.getElementById("tab-banksoal").classList.toggle("hidden", role === "siswa");
-      // Tab Data Murid HANYA tampil untuk role "admin"
       document.getElementById("tab-murid").classList.toggle("hidden", role !== "admin");
 
+      refreshAllViews();
+
       if (role === "siswa") {
-        document.getElementById("filterKelasMateri").value = String(currentUser.kelas);
-        document.getElementById("filterKelasMateri").disabled = true;
+        const selKls = document.getElementById("filterKelasMateri");
+        selKls.value = String(currentUser.kelas).trim();
+        selKls.disabled = true;
+        renderMateri();
       } else {
         document.getElementById("filterKelasMateri").disabled = false;
       }
-
-      refreshAllViews();
     }
 
     function refreshAllViews() {
@@ -727,6 +702,31 @@
 
       if (curSoal) selSoal.value = curSoal;
       if (curRekap) selRekap.value = curRekap;
+
+      // Kumpulkan daftar kelas unik dari Murid, Materi, Ujian, dan Hasil_Ujian
+      const kelasSet = new Set();
+      (DB.murid || []).forEach(m => { if (m.kelas && m.kelas !== "-") kelasSet.add(String(m.kelas).trim()); });
+      (DB.materi || []).forEach(m => { if (m.kelas && m.kelas !== "-") kelasSet.add(String(m.kelas).trim()); });
+      (DB.ujian || []).forEach(u => { if (u.kelas && u.kelas !== "-") kelasSet.add(String(u.kelas).trim()); });
+      (DB.hasil || []).forEach(h => { if (h.kelas && h.kelas !== "-") kelasSet.add(String(h.kelas).trim()); });
+      if (currentUser && currentUser.kelas && currentUser.kelas !== "-") {
+        kelasSet.add(String(currentUser.kelas).trim());
+      }
+
+      const sortedKelas = Array.from(kelasSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const optionsHtml = `<option value="ALL">Semua Kelas</option>` +
+        sortedKelas.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
+
+      ["filterKelasMateri", "filterKelasRekap", "filterKelasMurid"].forEach(elId => {
+        const el = document.getElementById(elId);
+        if (el) {
+          const prevVal = el.value;
+          el.innerHTML = optionsHtml;
+          if (prevVal && (prevVal === "ALL" || sortedKelas.includes(prevVal))) {
+            el.value = prevVal;
+          }
+        }
+      });
     }
 
     // ==================== MANAJEMEN DATA MURID (KHUSUS ADMIN) ====================
@@ -739,12 +739,13 @@
       document.getElementById("totalMuridBadge").innerText = list.length;
 
       if (filterKls !== "ALL") {
-        list = list.filter(m => String(m.kelas).trim() === filterKls);
+        list = list.filter(m => String(m.kelas).trim().toLowerCase() === filterKls.toLowerCase());
       }
       if (keyword) {
         list = list.filter(m =>
           String(m.nisn).toLowerCase().includes(keyword) ||
-          String(m.nama_murid).toLowerCase().includes(keyword)
+          String(m.nama_murid).toLowerCase().includes(keyword) ||
+          String(m.kelas).toLowerCase().includes(keyword)
         );
       }
 
@@ -753,7 +754,7 @@
           <td class="p-3 text-slate-500">${idx + 1}</td>
           <td class="p-3 font-mono font-bold text-slate-800">${m.nisn}</td>
           <td class="p-3 font-semibold text-slate-800">${m.nama_murid}</td>
-          <td class="p-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">Kelas ${m.kelas}</span></td>
+          <td class="p-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">${m.kelas}</span></td>
           <td class="p-3 text-[11px] text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Login NISN Aktif</td>
           <td class="p-3 text-center">
             <button onclick="deleteMurid('${m.nisn}', '${String(m.nama_murid).replace(/'/g, "\\'")}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded font-semibold">
@@ -770,7 +771,7 @@
       const nama_murid = document.getElementById("inputNamaMurid").value.trim();
       const kelas = document.getElementById("inputKelasMurid").value.trim();
 
-      if (!nisn || !nama_murid) return alert("NISN dan Nama Murid wajib diisi!");
+      if (!nisn || !nama_murid || !kelas) return alert("NISN, Nama Murid, dan Kelas wajib diisi!");
 
       const btn = document.getElementById("btnSaveMurid");
       btn.disabled = true;
@@ -784,6 +785,7 @@
         alert(res.message);
         document.getElementById("inputNisnMurid").value = "";
         document.getElementById("inputNamaMurid").value = "";
+        document.getElementById("inputKelasMurid").value = "";
         await syncDatabase(false);
       } catch (err) {
         alert("Gagal menyimpan data murid: " + err);
@@ -806,13 +808,12 @@
 
     function downloadTemplateMurid() {
       const sampleRows = [
-        { "NISN": "0091234567", "Nama Murid": "Ahmad Fauzan", "Kelas": "7" },
-        { "NISN": "0087654321", "Nama Murid": "Siti Aisyah", "Kelas": "8" }
+        { "NISN": "0091234567", "Nama Murid": "Ahmad Fauzan", "Kelas": "7A" },
+        { "NISN": "0087654321", "Nama Murid": "Siti Aisyah", "Kelas": "8B" }
       ];
       const ws = XLSX.utils.json_to_sheet(sampleRows);
-      // Paksa format sel kolom NISN menjadi teks (@) agar angka 0 di depan tidak terpotong di Excel
-      ["A2", "A3"].forEach(cell => { if (ws[cell]) ws[cell].z = "@"; });
-      ws["!cols"] = [{ wch: 16 }, { wch: 30 }, { wch: 10 }];
+      ["A2", "A3", "C2", "C3"].forEach(cell => { if (ws[cell]) ws[cell].z = "@"; });
+      ws["!cols"] = [{ wch: 16 }, { wch: 30 }, { wch: 15 }];
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Template_Murid");
@@ -840,7 +841,6 @@
             throw new Error("File Excel kosong atau tidak memiliki baris data.");
           }
 
-          // Validasi & normalisasi header kolom (case-insensitive)
           const parsedItems = [];
           rows.forEach(row => {
             const norm = {};
@@ -850,15 +850,15 @@
 
             const nisn = norm["nisn"] || "";
             const nama = norm["nama_murid"] || norm["nama"] || "";
-            const kelas = (norm["kelas"] || "").replace(/[^789]/g, "");
+            const kelas = norm["kelas"] || "";
 
-            if (nisn && nama && ["7", "8", "9"].includes(kelas)) {
+            if (nisn && nama && kelas) {
               parsedItems.push({ nisn, nama_murid: nama, kelas });
             }
           });
 
           if (!parsedItems.length) {
-            throw new Error("Format kolom tidak valid. Pastikan header berisi kolom: NISN, Nama Murid, dan Kelas (7, 8, atau 9).");
+            throw new Error("Format kolom tidak valid. Pastikan header berisi kolom: NISN, Nama Murid, dan Kelas.");
           }
 
           const res = await postToGAS({ action: "upsert_murid_bulk", items: parsedItems });
@@ -879,7 +879,7 @@
     function renderMateri() {
       const box = document.getElementById("materiContainer");
       const filterKls = document.getElementById("filterKelasMateri").value;
-      const list = DB.materi.filter(m => filterKls === "ALL" || String(m.kelas) === filterKls);
+      const list = DB.materi.filter(m => filterKls === "ALL" || String(m.kelas).trim().toLowerCase() === filterKls.toLowerCase());
 
       box.innerHTML = list.map(m => `
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between hover:shadow-md transition">
@@ -896,14 +896,14 @@
             ${m.file_template ? `<a href="${m.file_template}" target="_blank" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 rounded-lg font-semibold"><i class="fa-solid fa-download mr-1"></i> File Latihan</a>` : ""}
           </div>
         </div>
-      `).join("") || `<p class="text-sm text-slate-500 col-span-3">Belum ada materi tersedia untuk filter ini.</p>`;
+      `).join("") || `<p class="text-sm text-slate-500 col-span-3">Belum ada materi tersedia untuk kelas ini.</p>`;
     }
 
     // ==================== RENDER DAFTAR UJIAN CBT ====================
     function renderUjianList() {
       const box = document.getElementById("ujianListContainer");
       const list = currentUser.role === "siswa"
-        ? DB.ujian.filter(u => String(u.kelas) === String(currentUser.kelas) && u.status === "AKTIF")
+        ? DB.ujian.filter(u => String(u.kelas).trim().toLowerCase() === String(currentUser.kelas).trim().toLowerCase() && u.status === "AKTIF")
         : DB.ujian;
 
       box.innerHTML = list.map(u => `
@@ -923,7 +923,7 @@
             Mulai Ujian
           </button>
         </div>
-      `).join("") || `<p class="text-sm text-slate-500">Tidak ada jadwal ujian aktif.</p>`;
+      `).join("") || `<p class="text-sm text-slate-500">Tidak ada jadwal ujian aktif untuk kelas Anda.</p>`;
     }
 
     // ==================== MANAJEMEN UJIAN & SOAL (GURU/ADMIN) ====================
@@ -933,7 +933,7 @@
         <tr class="border-b hover:bg-slate-50">
           <td class="p-2.5 font-bold text-emerald-800">${u.kode_ujian}</td>
           <td class="p-2.5 font-semibold">${u.judul}</td>
-          <td class="p-2.5">Kelas ${u.kelas}</td>
+          <td class="p-2.5">${u.kelas}</td>
           <td class="p-2.5">${u.jenis}</td>
           <td class="p-2.5">${u.durasi_menit} mnt</td>
           <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${u.wajib_kiosk === 'YA' ? 'bg-red-100 text-red-700' : 'bg-slate-100'}">${u.wajib_kiosk}</span></td>
@@ -990,7 +990,7 @@
         : DB.hasil;
 
       if (fUjian !== "ALL") list = list.filter(h => h.kode_ujian === fUjian);
-      if (fKelas !== "ALL") list = list.filter(h => String(h.kelas) === fKelas);
+      if (fKelas !== "ALL") list = list.filter(h => String(h.kelas).trim().toLowerCase() === fKelas.toLowerCase());
 
       body.innerHTML = list.map(h => `
         <tr class="border-b hover:bg-slate-50">
@@ -1029,14 +1029,14 @@
 
     async function saveMateri() {
       const data = {
-        kelas: document.getElementById("mKelas").value,
-        bab: document.getElementById("mBab").value,
-        judul: document.getElementById("mJudul").value,
-        deskripsi: document.getElementById("mDeskripsi").value,
-        link_materi: document.getElementById("mLink").value,
-        file_template: document.getElementById("mTemplate").value
+        kelas: document.getElementById("mKelas").value.trim(),
+        bab: document.getElementById("mBab").value.trim(),
+        judul: document.getElementById("mJudul").value.trim(),
+        deskripsi: document.getElementById("mDeskripsi").value.trim(),
+        link_materi: document.getElementById("mLink").value.trim(),
+        file_template: document.getElementById("mTemplate").value.trim()
       };
-      if (!data.judul) return alert("Judul materi wajib diisi!");
+      if (!data.judul || !data.kelas) return alert("Kelas dan Judul materi wajib diisi!");
       const res = await postToGAS({ action: "save_materi", data });
       alert(res.message);
       closeModal("modalMateri");
@@ -1048,14 +1048,14 @@
       const data = {
         kode_ujian: document.getElementById("uKode").value.trim().toUpperCase(),
         judul: document.getElementById("uJudul").value.trim(),
-        kelas: document.getElementById("uKelas").value,
+        kelas: document.getElementById("uKelas").value.trim(),
         jenis: document.getElementById("uJenis").value,
         durasi_menit: document.getElementById("uDurasi").value,
         wajib_kiosk: document.getElementById("uKiosk").value,
         aplikasi_izin: apps,
         status: document.getElementById("uStatus").value
       };
-      if (!data.kode_ujian || !data.judul) return alert("Kode dan Judul ujian wajib diisi!");
+      if (!data.kode_ujian || !data.judul || !data.kelas) return alert("Kode, Judul, dan Kelas ujian wajib diisi!");
       const res = await postToGAS({ action: "save_ujian", data });
       alert(res.message);
       closeModal("modalUjian");
